@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Sói · Làng Trăng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#293452,transparent 65%),#0b1020;color:#f7eee0;font:16px/1.5 system-ui;min-height:100vh;padding:5vh 16px}
+main{max-width:430px;margin:auto}main.wide{max-width:970px}section{background:#151c31;border:1px solid #39425b;border-radius:22px;padding:24px;box-shadow:0 20px 55px #05091c55}
+h1,h2,h3{font-family:Georgia,serif;margin:0 0 14px}h1{font-size:44px;letter-spacing:2px}h2{font-size:28px}p,small{color:#b8c3d9}small{display:block;margin:10px 0}b,.gold{color:#ffcf89}header{text-align:center;margin-bottom:22px}header b{letter-spacing:5px;font-size:12px}
+input,button{font:inherit;border-radius:11px;padding:12px;width:100%;border:1px solid #44506b;color:inherit;background:#0e1528}input{margin:6px 0 16px;accent-color:#ffc781}button{background:#ffcd88;color:#211827;font-weight:650;cursor:pointer;border:none}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:default}
+.light{background:#29334e;color:#f0e8df;font-size:14px;width:auto;padding:9px 13px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.line{border-bottom:1px solid #2b354e;padding:10px 0}.line label{flex:1;cursor:pointer}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin:0 10px 0 0}input[type=number]{width:76px;margin:0;padding:8px}form{margin-top:14px}details{margin-top:20px}summary{cursor:pointer;color:#ffcf89}.grid{display:grid;gap:16px;grid-template-columns:1.2fr 1fr;margin-top:16px}.card{text-align:center;border:1px solid #bc915f;background:linear-gradient(150deg,#343654,#11172b);padding:35px 18px;border-radius:16px;margin:20px 0;min-height:250px;display:grid;align-content:center}.card h2{font-size:38px;color:#ffcf89}svg{display:block;width:100%;margin:auto}#error{color:#ffada4;text-align:center;margin:12px auto}a{color:#fbd096} @media(max-width:730px){.grid{grid-template-columns:1fr}section{padding:18px}body{padding-top:22px}h1{font-size:36px}}
+.portrait{width:min(100%,29vh);aspect-ratio:1;margin:0 auto 14px;background:url('/roles.png') no-repeat;background-size:300% 200%;border-radius:12px;box-shadow:0 0 0 1px #bc915f}.line label{min-width:0;overflow-wrap:anywhere}.line small{margin:0 0 0 28px}</style>
+<main></main><div id="error" role="alert"></div>
+<script>
+const $=s=>document.querySelector(s), main=$('main')
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const art=`<svg viewBox="0 0 400 173" aria-hidden="true">
+<defs><linearGradient id="moon" x2="0" y2="1"><stop stop-color="#fff2bf"/><stop offset="1" stop-color="#f29b62"/></linearGradient>
+<path id="tree" d="M0 0l-10 28 5-2-11 22 8-3-13 25h42L8 45l8 3L5 26l5 2Z"/></defs>
+<circle cx="200" cy="81" r="72" fill="none" stroke="#edbe8355"/><circle cx="200" cy="81" r="62" fill="url(#moon)"/>
+<path fill="#586185" d="M20 150L116 83l42 37 33-26 39 24 46-46 105 85Z"/>
+<path fill="#363f61" d="M15 160L95 115 152 138 245 95 292 114 333 94 389 162Z"/>
+${[32,57,83,106,129,273,296,321,344,368].map((x,i)=>`<use href="#tree" transform="translate(${x} 164) scale(${[.6,1,1.45,.82,.53,.56,1,1.35,.85,.55][i]}) translate(0 -70)" fill="#11182b"/>`).join('')}
+<path fill="#0c1224" d="M0 165Q108 146 155 141L178 133 164 120 150 96 142 40 177 62 200 57 223 62 258 40 250 96 236 120 222 133 245 141Q328 147 400 165Z"/>
+<path fill="#303950" d="M150 53L177 72 157 86ZM250 53L223 72 243 86ZM156 95L184 109 197 135 176 119ZM244 95L216 109 203 135 224 119Z"/>
+<path fill="#ffca77" d="M168 90L189 98 183 101 175 99ZM232 90L211 98 217 101 225 99Z"/>
+<path fill="#ffda99" d="M96 21l2 8 7 2-7 2-2 8-2-8-7-2 7-2ZM304 39l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/></svg>`
+let token=sessionStorage.token,timer,version=0
+async function api(action,data={}){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...data})})
+ const result=await r.json()
+ if(r.status===401)login()
+ if(!r.ok)throw Error(result.error)
+ $('#error').textContent=''
+ return result
+}
+window.onunhandledrejection=e=>$('#error').textContent=e.reason.message==='Failed to fetch'?'Mất kết nối với máy quản trò.':e.reason.message
+function login(){
+ clearInterval(timer);version++;delete sessionStorage.token;token=null;main.className=''
+ main.innerHTML=`<header>${art}<b>LÀNG TRĂNG</b><h1>Ma Sói</h1></header><section><h2>Đăng nhập</h2>
+ <form><label>User đăng nhập<input required name="name" placeholder="Email hoặc admin" autocomplete="off"></label>
+ <label>Mật khẩu<input type="password" required name="code" placeholder="Mã nhân viên" autocomplete="off"></label>
+ <button>Vào làng →</button></form><small>Người chơi dùng email và mã nhân viên.</small></section>`
+ $('form').onsubmit=async e=>{e.preventDefault();token=sessionStorage.token=(await api('login',Object.fromEntries(new FormData(e.target)))).token;load()}
+}
+const tips={'Ma sói':'Mỗi đêm, cùng bầy sói chọn một người để cắn.','Dân làng':'Thảo luận và bỏ phiếu tìm sói vào ban ngày.','Tiên tri':'Mỗi đêm, chọn một người để hỏi quản trò xem họ có phải sói.','Bảo vệ':'Mỗi đêm, chọn một người để bảo vệ khỏi sói.','Phù thủy':'Bạn có một bình cứu và một bình độc, mỗi bình dùng một lần trong ván.','Thợ săn':'Khi bị loại, bạn được chọn một người đi cùng.'}
+async function load(){
+ const v=++version,s=await api('state')
+ if(v!==version)return
+ main.className=s.admin?'wide':''
+ main.innerHTML=`<div class="row"><b>☾　LÀNG TRĂNG</b><button class="light" id="out">Đăng xuất</button></div><br><div id="body"></div>`
+ $('#out').onclick=()=>{api('logout');login()}
+ if(s.admin)return admin(s)
+ let shown=false
+ function hide(){
+ shown=false
+ $('#body').innerHTML=`<section><h2>${esc(s.name)}</h2><div class="card">${art}<b>${s.playing?'VÁN '+s.round+' · LÁ BÀI BÍ MẬT':s.active?'Bạn không tham gia ván này':'Đang chờ quản trò chia bài…'}</b></div>${s.playing?'<button id="show">Xem lá bài của tôi</button><small>Lá bài tự ẩn sau 12 giây.</small>':''}</section>`
+ if(s.playing)$('#show').onclick=async()=>{
+ const a=await api('reveal')
+ if(v!==version||document.hidden)return
+ if(!a.card||a.round!==s.round)return load()
+ shown=true
+ const idx=Object.keys(tips).indexOf(a.card)
+ $('.card').innerHTML=`<div class="portrait" role="img" aria-label="${a.card}" style="background-position:${idx%3*50}% ${Math.floor(idx/3)*100}%"></div><h2>${a.card}</h2><p>${tips[a.card]}</p>`
+ $('#show').textContent='Ẩn lá bài';$('#show').onclick=hide
+ const current=$('.card')
+ setTimeout(()=>{if(current===$('.card'))hide()},12000)
+ }
+ }
+ hide()
+ document.onvisibilitychange=()=>{if(document.hidden&&shown&&v===version)hide()}
+ clearInterval(timer)
+ timer=setInterval(async()=>{const a=await api('state');if(v===version&&(a.round!==s.round||a.active!==s.active)){clearInterval(timer);load()}},3000)
+}
+function admin(s){
+ const {people,roles,active}=s
+ $('#body').innerHTML=`<section><h2>${active?'Ván '+s.round+' · Đã chia bài':'Chuẩn bị ván '+(s.round+1)}</h2>
+ <small>Đường dẫn chung cho cả làng</small>${s.links.join('<br>')||'Chưa có kết nối mạng nội bộ'}</section>
+ <div class="grid"><section><h2>Thành viên (${people.length})</h2>
+ ${active?'<button class="light" id="toggleRoles">Ẩn vai trò</button>':''}
+ ${people.map(p=>`<div class="row line"><label>${active?'':`<input type="checkbox" checked value="${p.id}">`}${esc(p.name)}<small>${esc(p.login)}</small></label>${active?(p.playing?`<b class="assigned" style="white-space:nowrap">${esc(p.role)}</b>`:'Nghỉ'):`<button class="light remove" value="${p.id}">Xóa</button>`}</div>`).join('')}
+ ${active?'':`<details><summary>＋ Thêm thành viên</summary><form><label>User đăng nhập<input name="name" required maxlength="128" placeholder="Email"></label><label>Tên hiển thị (không bắt buộc)<input name="display" maxlength="70"></label><label>Mã nhân viên<input type="password" name="code" required></label><button>Thêm vào làng</button></form></details>`}</section>
+ <section>${active?`<h2>Đang chơi</h2><p>${people.filter(p=>p.playing).length} người đã được chia bài. Mỗi người đăng nhập để xem vai của mình.</p><button id="end">Kết thúc ván</button>`:`<div class="row"><h2>Bộ bài</h2><button class="light" id="reset">Gợi ý</button></div>
+ ${roles.map((r,i)=>` ${i===2?`<label class="row line"><b>Lá chức năng</b><input id="special" type="number" min="0" max="${people.length}"></label><small>Nhập tổng để tự phân bổ, hoặc chỉnh từng vai bên dưới.</small>`:''}<label class="row line">${r}<input class="amount" type="number" min="0" max="${people.length}" aria-label="${r}"></label>`).join('')}
+ <p id="total"></p><button id="deal">Trộn và chia bài</button><small>Bỏ chọn người nghỉ. Khi đổi số người, bộ bài sẽ tự điều chỉnh.</small>`}</section></div>`
+ if(s.snapshot)localStorage.setItem('backup',s.snapshot)
+ else if(localStorage.backup){
+ const btn=document.createElement('button')
+ btn.textContent='Khôi phục danh sách và ván gần nhất trên máy này'
+ btn.onclick=()=>{if(confirm('Dùng bản sao đã lưu trên trình duyệt này?'))run('restore',{code:localStorage.backup})}
+ $('#body section').append(btn)
+ }
+ const run=async(action,data)=>{await api(action,data);load()}
+ if(active){
+   $('#toggleRoles').onclick=e=>{
+     const hidden=main.classList.toggle('rolesHidden')
+     document.querySelectorAll('.assigned').forEach(el=>el.hidden=hidden)
+     e.currentTarget.textContent=hidden?'Hiện vai trò':'Ẩn vai trò'
+   }
+   $('#end').onclick=()=>confirm('Thu hồi tất cả lá bài và kết thúc ván?')&&run('end')
+   return
+ }
+ const all=q=>Array.from(document.querySelectorAll(q)),ids=()=>all('input:checked').map(x=>x.value),nums=all('.amount'),counts=()=>nums.map(x=>x.valueAsNumber)
+ const special=$('#special')
+ special.oninput=()=>{
+   const k=special.valueAsNumber
+   if(!special.validity.valid||!Number.isInteger(k)){
+     $('#deal').disabled=true
+     $('#total').textContent='Nhập số lá chức năng từ 0 đến '+people.length
+     return
+   }
+   const size=nums.length-2
+   nums.slice(2).forEach((x,i)=>x.value=Math.floor(k/size)+Number(i<k%size))
+   update()
+ }
+ function update(){
+ const n=ids().length,c=counts(),sum=c.reduce((a,b)=>a+b,0)
+ if(document.activeElement!==special)special.value=c.slice(2).reduce((a,b)=>a+b,0)
+ const issue=n<3?'Cần ít nhất 3 người.':nums.some(x=>!x.validity.valid||!x.value)?'Nhập số nguyên hợp lệ.':sum!==n?'Mỗi người cần đúng 1 lá.':!c[0]||2*c[0]>=n?'Cần ít nhất 1 sói và dưới nửa làng.':''
+ $('#total').textContent=(sum||0)+' lá / '+n+' người · '+(Number.isInteger(sum)&&sum!==n&&n>=3?(sum<n?'Thiếu ':'Thừa ')+Math.abs(n-sum)+' lá':issue||'Sẵn sàng')
+ $('#deal').disabled=!!issue
+ }
+ function suggest(){
+ const n=ids().length,w=n<3?0:Math.max(1,Math.floor(n/4)),a=+(n>=4),b=+(n>=6),c=+(n>=8)
+ nums.forEach((x,i)=>x.value=[w,n-w-a-b-c,a,b,c,0][i]);update()
+ }
+ all('input[type=checkbox]').forEach(x=>x.onchange=suggest)
+ nums.forEach(x=>x.oninput=update);$('#reset').onclick=suggest;suggest()
+ $('#deal').onclick=()=>run('deal',{ids:ids(),counts:counts()})
+ all('.remove').forEach(x=>x.onclick=()=>confirm('Xóa tài khoản '+x.previousElementSibling.textContent+'?')&&run('remove',{id:x.value}))
+ $('form').onsubmit=e=>{e.preventDefault();run('add',Object.fromEntries(new FormData(e.target)))}
+}
+if(location.protocol==='file:'){
+ main.innerHTML='<section><h2>Khởi động Ma Sói</h2><p>Hãy mở <b>Choi Ma Soi.cmd</b> trong cùng thư mục và giữ cửa sổ đó mở khi chơi.</p><a href="http://127.0.0.1:8790">Vào game khi máy chủ đã chạy</a></section>'
+}else token?load():login()
+</script></html>
