@@ -1,0 +1,6 @@
+*
+!.gitignore
+!server.js
+!index.html
+!roles.b64
+!package.json
